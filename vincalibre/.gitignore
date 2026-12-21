@@ -31,3 +31,6 @@ build/
 
 ### VS Code ###
 .vscode/
+
+.m2home/
+application-local.properties
