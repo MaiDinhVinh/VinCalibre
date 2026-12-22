@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Staff accounts')}"></head>
+<body>
+
+<header th:replace="~{fragments/layout :: topbar}"></header>
+
+<div class="vc-shell">
+    <nav th:replace="~{fragments/layout :: sidebar('staff')}"></nav>
+
+    <main class="vc-main" id="main">
+        <div class="vc-page-header">
+            <div>
+                <nav aria-label="breadcrumb" class="vc-breadcrumb">Administration <span>&gt;</span> <i class="bi bi-person-badge"></i> Staff accounts</nav>
+                <h1 class="vc-page-title">Staff accounts</h1>
+            </div>
+            <div class="vc-page-actions">
+                <button type="button" class="btn btn-dark vc-btn" id="btnNew"><i class="bi bi-person-plus"></i> New staff account</button>
+            </div>
+        </div>
+
+        <section class="vc-card">
+            <form class="vc-filters" id="filterForm" novalidate>
+                <div class="grow">
+                    <label class="form-label" for="fQ">Search</label>
+                    <input type="search" class="form-control" id="fQ" placeholder="Name or email">
+                </div>
+                <div>
+                    <label class="form-label" for="fRole">Role</label>
+                    <select class="form-select" id="fRole">
+                        <option value="LIBRARIAN">Librarians</option>
+                        <option value="ADMIN">Administrators</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label" for="fStatus">Status</label>
+                    <select class="form-select" id="fStatus">
+                        <option value="">Any status</option>
+                        <option value="ACTIVE">Active</option>
+                        <option value="SUSPENDED">Suspended</option>
+                        <option value="INACTIVE">Inactive</option>
+                    </select>
+                </div>
+            </form>
+            <div class="table-responsive">
+                <table class="table vc-table align-middle mb-0">
+                    <thead>
+                    <tr><th scope="col">Account</th><th scope="col">Role</th><th scope="col">Created</th><th scope="col">Status</th>
+                        <th scope="col"><span class="visually-hidden">Actions</span></th></tr>
+                    </thead>
+                    <tbody id="staffBody"><tr><td colspan="5" class="vc-spinner-row">Loading…</td></tr></tbody>
+                </table>
+            </div>
+            <div class="vc-pager" id="staffPager"></div>
+            <p class="vc-note">You cannot deactivate or downgrade your own account. Roles and status changes are written to the audit log.</p>
+        </section>
+    </main>
+</div>
+
+<div class="modal fade" id="staffModal" tabindex="-1" aria-labelledby="staffModalTitle" aria-hidden="true">
+    <div class="modal-dialog">
+        <form class="modal-content" id="staffForm" novalidate>
+            <div class="modal-header"><h2 class="modal-title fs-5" id="staffModalTitle">New staff account</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+            <div class="modal-body">
+                <div class="alert alert-danger form-alert d-none" role="alert"></div>
+                <div class="mb-3">
+                    <label class="form-label" for="sName">Full name *</label>
+                    <input class="form-control" id="sName" name="fullName" maxlength="150" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="sEmail">Email *</label>
+                    <input class="form-control" id="sEmail" name="email" type="email" maxlength="255" autocomplete="off" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="sRole">Role *</label>
+                    <select class="form-select" id="sRole" name="role">
+                        <option value="LIBRARIAN">Librarian</option>
+                        <option value="ADMIN">Administrator</option>
+                    </select>
+                </div>
+                <div class="mb-1" id="passwordField">
+                    <label class="form-label" for="sPassword">Initial password * <span class="fw-normal text-secondary">(8–72 characters)</span></label>
+                    <input class="form-control" id="sPassword" name="password" type="password" minlength="8" maxlength="72" autocomplete="new-password">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-dark" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-dark" id="staffSave">Save</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal fade" id="statusModal" tabindex="-1" aria-labelledby="statusModalTitle" aria-hidden="true">
+    <div class="modal-dialog">
+        <form class="modal-content" id="statusForm" novalidate>
+            <div class="modal-header"><h2 class="modal-title fs-5" id="statusModalTitle">Change status</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+            <div class="modal-body">
+                <div class="alert alert-danger form-alert d-none" role="alert"></div>
+                <p id="statusText" class="mb-3"></p>
+                <label class="form-label" for="tReason">Reason <span class="fw-normal text-secondary">(optional, kept in the audit log)</span></label>
+                <input class="form-control" id="tReason" name="reason" maxlength="255">
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-dark" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-dark" id="statusSave">Confirm</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<script th:src="@{/js/staff.js}"></script>
+</body>
+</html>

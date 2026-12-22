@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Catalog')}"></head>
+<body>
+
+<header th:replace="~{fragments/layout :: topbar}"></header>
+
+<div class="vc-shell">
+    <nav th:replace="~{fragments/layout :: sidebar('catalog')}"></nav>
+
+    <main class="vc-main" id="main">
+        <div class="vc-page-header">
+            <div>
+                <nav aria-label="breadcrumb" class="vc-breadcrumb">Library <span>&gt;</span> <i class="bi bi-journal-bookmark"></i> Catalog</nav>
+                <h1 class="vc-page-title">Catalog</h1>
+            </div>
+            <div class="vc-page-actions d-flex gap-2" th:if="${showStaff}">
+                <button type="button" class="btn btn-outline-dark vc-btn" id="btnAuthors"><i class="bi bi-person-lines-fill"></i> Authors</button>
+                <button type="button" class="btn btn-outline-dark vc-btn" id="btnCategories"><i class="bi bi-tags"></i> Categories</button>
+                <button type="button" class="btn btn-dark vc-btn" id="btnNewBook"><i class="bi bi-plus-lg"></i> New book</button>
+            </div>
+        </div>
+
+        <section class="vc-card">
+            <form class="vc-filters" id="filterForm" novalidate>
+                <div class="grow">
+                    <label class="form-label" for="fQ">Search</label>
+                    <input type="search" class="form-control" id="fQ" placeholder="Title, author or ISBN">
+                </div>
+                <div>
+                    <label class="form-label" for="fCategory">Category</label>
+                    <select class="form-select" id="fCategory"><option value="">All categories</option></select>
+                </div>
+                <div>
+                    <label class="form-label" for="fSort">Sort by</label>
+                    <select class="form-select" id="fSort">
+                        <option value="title|asc">Title (A–Z)</option>
+                        <option value="title|desc">Title (Z–A)</option>
+                        <option value="publicationYear|desc">Newest first</option>
+                        <option value="publicationYear|asc">Oldest first</option>
+                        <option value="availableCopies|desc">Most available</option>
+                    </select>
+                </div>
+                <div class="form-check mb-2">
+                    <input class="form-check-input" type="checkbox" id="fAvailable">
+                    <label class="form-check-label" for="fAvailable">Available now</label>
+                </div>
+                <div class="form-check mb-2" th:if="${showStaff}">
+                    <input class="form-check-input" type="checkbox" id="fInactive">
+                    <label class="form-check-label" for="fInactive">Include inactive</label>
+                </div>
+            </form>
+
+            <div class="table-responsive">
+                <table class="table vc-table align-middle mb-0">
+                    <thead>
+                    <tr>
+                        <th scope="col">Title</th><th scope="col">ISBN</th><th scope="col">Category</th>
+                        <th scope="col">Year</th><th scope="col" class="text-center">Available</th><th scope="col"><span class="visually-hidden">Actions</span></th>
+                    </tr>
+                    </thead>
+                    <tbody id="bookBody"><tr><td colspan="6" class="vc-spinner-row">Loading…</td></tr></tbody>
+                </table>
+            </div>
+            <div class="vc-pager" id="bookPager"></div>
+        </section>
+    </main>
+</div>
+
+<!-- Book detail -->
+<div class="modal fade" id="detailModal" tabindex="-1" aria-labelledby="detailTitle" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header"><h2 class="modal-title fs-5" id="detailTitle">Book</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+            <div class="modal-body" id="detailBody"></div>
+            <div class="modal-footer" id="detailFooter"></div>
+        </div>
+    </div>
+</div>
+
+<!-- Book form (staff) -->
+<div class="modal fade" id="bookModal" tabindex="-1" aria-labelledby="bookModalTitle" aria-hidden="true" th:if="${showStaff}">
+    <div class="modal-dialog modal-lg">
+        <form class="modal-content" id="bookForm" novalidate>
+            <div class="modal-header"><h2 class="modal-title fs-5" id="bookModalTitle">New book</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+            <div class="modal-body">
+                <div class="alert alert-danger form-alert d-none" role="alert"></div>
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label class="form-label" for="bTitle">Title *</label>
+                        <input class="form-control" id="bTitle" name="title" maxlength="255" required>
+                    </div>
+                    <div class="col-md-5">
+                        <label class="form-label" for="bIsbn">ISBN</label>
+                        <input class="form-control" id="bIsbn" name="isbn" maxlength="17" placeholder="978-0-13-468599-1">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label" for="bYear">Publication year</label>
+                        <input class="form-control" id="bYear" name="publicationYear" type="number" min="1000" max="2100">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="bCategory">Category *</label>
+                        <select class="form-select" id="bCategory" name="categoryId"></select>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label" for="bAuthorSearch">Authors * <span class="fw-normal text-secondary">(search, or type a new name to create one)</span></label>
+                        <div class="vc-pick">
+                            <input class="form-control" id="bAuthorSearch" autocomplete="off" placeholder="Search authors">
+                            <div class="vc-pick-list d-none" id="bAuthorList"></div>
+                        </div>
+                        <div id="bAuthorChosen" class="d-none"></div>
+                        <div class="d-flex flex-wrap gap-2 mt-2" id="bAuthorChips"></div>
+                        <input type="hidden" name="authorIds" id="bAuthorIds">
+                    </div>
+                    <div class="col-12">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="bActive" name="active" checked>
+                            <label class="form-check-label" for="bActive">Active (shown in the catalog)</label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-dark" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-dark" id="bookSave">Save</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Authors manager (staff) -->
+<div class="modal fade" id="authorsModal" tabindex="-1" aria-labelledby="authorsTitle" aria-hidden="true" th:if="${showStaff}">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header"><h2 class="modal-title fs-5" id="authorsTitle">Authors</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+            <div class="modal-body">
+                <form class="d-flex gap-2 mb-3" id="authorForm" novalidate>
+                    <input type="hidden" name="authorId" id="aId">
+                    <div class="flex-grow-1">
+                        <label class="visually-hidden" for="aName">Author name</label>
+                        <input class="form-control" id="aName" name="authorName" maxlength="150" placeholder="Author name" required>
+                    </div>
+                    <button class="btn btn-dark" type="submit" id="aSave">Add author</button>
+                    <button class="btn btn-outline-dark d-none" type="button" id="aCancel">Cancel</button>
+                </form>
+                <div class="alert alert-danger form-alert d-none" role="alert" id="aAlert"></div>
+                <label class="visually-hidden" for="aSearch">Filter authors</label>
+                <input class="form-control mb-3" id="aSearch" type="search" placeholder="Filter authors">
+                <table class="table vc-table align-middle mb-0"><tbody id="authorBody"></tbody></table>
+                <div class="vc-pager" id="authorPager"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Categories manager (staff) -->
+<div class="modal fade" id="categoriesModal" tabindex="-1" aria-labelledby="categoriesTitle" aria-hidden="true" th:if="${showStaff}">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header"><h2 class="modal-title fs-5" id="categoriesTitle">Categories</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+            <div class="modal-body">
+                <form class="row g-2 mb-3" id="categoryForm" novalidate>
+                    <input type="hidden" name="categoryId" id="cId">
+                    <div class="col-md-4">
+                        <label class="visually-hidden" for="cName">Category name</label>
+                        <input class="form-control" id="cName" name="name" maxlength="100" placeholder="Name" required>
+                    </div>
+                    <div class="col-md-5">
+                        <label class="visually-hidden" for="cDesc">Description</label>
+                        <input class="form-control" id="cDesc" name="description" maxlength="255" placeholder="Description (optional)">
+                    </div>
+                    <div class="col-md-3 d-flex gap-2">
+                        <button class="btn btn-dark" type="submit" id="cSave">Add</button>
+                        <button class="btn btn-outline-dark d-none" type="button" id="cCancel">Cancel</button>
+                    </div>
+                </form>
+                <div class="alert alert-danger form-alert d-none" role="alert" id="cAlert"></div>
+                <table class="table vc-table align-middle mb-0">
+                    <thead><tr><th scope="col">Name</th><th scope="col">Description</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+                    <tbody id="categoryBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<script th:src="@{/js/catalog.js}"></script>
+</body>
+</html>

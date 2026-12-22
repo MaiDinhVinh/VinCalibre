@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Dashboard')}"></head>
+<body>
+
+<header th:replace="~{fragments/layout :: topbar}"></header>
+
+<div class="vc-shell">
+    <nav th:replace="~{fragments/layout :: sidebar('dashboard')}"></nav>
+
+    <main class="vc-main" id="main">
+        <div class="vc-page-header">
+            <div>
+                <nav aria-label="breadcrumb" class="vc-breadcrumb">Welcome <span>&gt;</span>
+                    <i class="bi bi-graph-up-arrow"></i> Dashboard</nav>
+                <h1 class="vc-page-title">Dashboard</h1>
+            </div>
+            <div class="vc-page-actions">
+                <button type="button" class="btn btn-outline-dark vc-btn" id="refreshAll">
+                    <i class="bi bi-arrow-clockwise"></i> Refresh
+                </button>
+            </div>
+        </div>
+
+        <div id="pageAlert" class="alert d-none" role="alert"></div>
+
+        <div id="dashboardContent" class="d-none">
+
+            <!-- Role section switcher: only the sections the signed-in role may use are shown -->
+            <div class="btn-group vc-segmented mb-3 d-none" id="roleTabs" th:if="${showLibrarian and showAdmin}" role="tablist" aria-label="Dashboard sections">
+                <button type="button" class="btn" role="tab" data-role-tab="MEMBER" th:if="${showMember}"><i class="bi bi-person"></i> Member</button>
+                <button type="button" class="btn" role="tab" data-role-tab="LIBRARIAN" th:if="${showLibrarian}"><i class="bi bi-journal-check"></i> Librarian</button>
+                <button type="button" class="btn" role="tab" data-role-tab="ADMIN" th:if="${showAdmin}"><i class="bi bi-shield-lock"></i> Admin</button>
+            </div>
+
+            <!-- Shared report period (staff sections only) -->
+            <section class="vc-card vc-toolbar d-none" id="periodBar" th:if="${showStaff}" aria-label="Report period">
+                <div class="btn-group vc-segmented" role="group" aria-label="Granularity" id="granularityGroup">
+                    <button type="button" class="btn" data-granularity="DAILY">Day</button>
+                    <button type="button" class="btn" data-granularity="MONTHLY">Month</button>
+                    <button type="button" class="btn" data-granularity="ANNUAL">Year</button>
+                </div>
+                <form id="rangeForm" class="vc-range" novalidate>
+                    <i class="bi bi-calendar3"></i>
+                    <span>From</span>
+                    <input type="date" id="fromDate" class="form-control form-control-sm" aria-label="From date">
+                    <span>To</span>
+                    <input type="date" id="toDate" class="form-control form-control-sm" aria-label="To date">
+                    <button type="submit" class="btn btn-dark btn-sm vc-btn">Apply</button>
+                </form>
+            </section>
+
+            <!-- ============================ MEMBER ============================ -->
+            <div id="sec-MEMBER" data-role-section="MEMBER" class="d-none" th:if="${showMember}">
+                <h2 class="vc-section-title"><i class="bi bi-person"></i> My library
+                    <small>Your own loans and reservations</small></h2>
+
+                <section class="vc-card vc-kpis vc-kpis-5" aria-label="My summary">
+                    <div class="vc-kpi vc-kpi-static active"><span class="vc-kpi-label">Active loans</span>
+                        <span class="vc-kpi-value" id="mKpiActive">–</span><span class="vc-kpi-sub" id="mKpiActiveSub">&nbsp;</span></div>
+                    <div class="vc-kpi vc-kpi-static"><span class="vc-kpi-label">Due in 3 days</span>
+                        <span class="vc-kpi-value" id="mKpiSoon">–</span><span class="vc-kpi-sub">to return soon</span></div>
+                    <div class="vc-kpi vc-kpi-static"><span class="vc-kpi-label">Overdue</span>
+                        <span class="vc-kpi-value" id="mKpiOverdue">–</span><span class="vc-kpi-sub" id="mKpiOverdueSub">&nbsp;</span></div>
+                    <div class="vc-kpi vc-kpi-static"><span class="vc-kpi-label">Reservations</span>
+                        <span class="vc-kpi-value" id="mKpiRes">–</span><span class="vc-kpi-sub">pending</span></div>
+                    <div class="vc-kpi vc-kpi-static"><span class="vc-kpi-label">Borrowed in total</span>
+                        <span class="vc-kpi-value" id="mKpiTotal">–</span><span class="vc-kpi-sub" id="mKpiTotalSub">&nbsp;</span></div>
+                </section>
+
+                <div class="vc-grid">
+                    <section class="vc-card vc-span-2">
+                        <header class="vc-card-head"><h2><i class="bi bi-bar-chart-line"></i> Books borrowed per month</h2></header>
+                        <div class="vc-chart-wrap"><canvas id="mMonthlyChart" role="img" aria-label="Books I borrowed in each of the last 12 months"></canvas>
+                            <p class="vc-empty d-none" id="mMonthlyChartEmpty">No borrowing history yet.</p></div>
+                    </section>
+                    <section class="vc-card">
+                        <header class="vc-card-head"><h2><i class="bi bi-pie-chart"></i> Active loans by status</h2></header>
+                        <div class="vc-chart-wrap"><canvas id="mStatusChart" role="img" aria-label="My active loans by status"></canvas>
+                            <p class="vc-empty d-none" id="mStatusChartEmpty">No active loans.</p></div>
+                    </section>
+
+                    <section class="vc-card vc-span-2">
+                        <header class="vc-card-head"><h2><i class="bi bi-book"></i> My active loans</h2></header>
+                        <div class="vc-bar" id="mLoansBar">Sorted by due date</div>
+                        <ul class="vc-list vc-list-stack" id="mLoansList"></ul>
+                    </section>
+                    <section class="vc-card">
+                        <header class="vc-card-head"><h2><i class="bi bi-bookmark-check"></i> My reservations</h2></header>
+                        <div class="vc-bar">Pending (queue position)</div>
+                        <ul class="vc-list" id="mResList"></ul>
+                        <div class="vc-bar">Recently returned</div>
+                        <ul class="vc-list vc-list-stack" id="mHistoryList"></ul>
+                    </section>
+                </div>
+            </div>
+
+            <!-- ============================ LIBRARIAN ============================ -->
+            <div id="sec-LIBRARIAN" data-role-section="LIBRARIAN" class="d-none" th:if="${showLibrarian}">
+                <h2 class="vc-section-title"><i class="bi bi-journal-check"></i> Library operations
+                    <small>Circulation, availability and reservations</small></h2>
+
+                <section class="vc-card vc-kpis" aria-label="Library summary">
+                    <button type="button" class="vc-kpi active" data-target="lBorrowCard">
+                        <span class="vc-kpi-label">Active loans</span><span class="vc-kpi-value" id="kpiActiveLoans">–</span>
+                        <span class="vc-kpi-sub" id="kpiActiveLoansSub">&nbsp;</span></button>
+                    <button type="button" class="vc-kpi" data-target="overdueCard">
+                        <span class="vc-kpi-label">Overdue</span><span class="vc-kpi-value" id="kpiOverdue">–</span>
+                        <span class="vc-kpi-sub" id="kpiOverdueSub">&nbsp;</span></button>
+                    <button type="button" class="vc-kpi" data-target="lCopyCard">
+                        <span class="vc-kpi-label">Available copies</span><span class="vc-kpi-value" id="kpiAvailable">–</span>
+                        <span class="vc-kpi-sub" id="kpiAvailableSub">&nbsp;</span></button>
+                    <button type="button" class="vc-kpi" data-target="reservationCard">
+                        <span class="vc-kpi-label">Pending reservations</span><span class="vc-kpi-value" id="kpiPending">–</span>
+                        <span class="vc-kpi-sub">in queue</span></button>
+                    <div class="vc-kpi vc-kpi-static"><span class="vc-kpi-label">Active members</span>
+                        <span class="vc-kpi-value" id="kpiMembers">–</span><span class="vc-kpi-sub" id="kpiMembersSub">&nbsp;</span></div>
+                    <div class="vc-kpi vc-kpi-static"><span class="vc-kpi-label">Active titles</span>
+                        <span class="vc-kpi-value" id="kpiBooks">–</span><span class="vc-kpi-sub" id="kpiBooksSub">&nbsp;</span></div>
+                </section>
+
+                <div class="vc-grid">
+                    <section class="vc-card vc-span-2" id="lBorrowCard">
+                        <header class="vc-card-head"><h2><i class="bi bi-bar-chart-line"></i> Borrowing activity</h2>
+                            <a class="vc-icon-link" id="exportBorrowing" href="#" aria-label="Export borrowing totals as CSV"><i class="bi bi-download"></i> CSV</a></header>
+                        <div class="btn-group vc-segmented vc-series" role="group" aria-label="Series">
+                            <button type="button" class="btn active" data-series="totalCheckouts"><span class="dot dot-blue"></span>Checkouts</button>
+                            <button type="button" class="btn" data-series="totalReturns"><span class="dot dot-teal"></span>Returns</button>
+                            <button type="button" class="btn" data-series="lateReturns"><span class="dot dot-orange"></span>Late returns</button>
+                        </div>
+                        <div class="vc-chart-wrap"><canvas id="borrowingChart" role="img" aria-label="Borrowing totals over the selected period"></canvas>
+                            <p class="vc-empty d-none" id="borrowingChartEmpty">No loans in this period.</p></div>
+                    </section>
+                    <section class="vc-card" id="lCopyCard">
+                        <header class="vc-card-head"><h2><i class="bi bi-collection"></i> Copy availability</h2></header>
+                        <div class="vc-chart-wrap"><canvas id="copyChart" role="img" aria-label="Copies available, on loan and other"></canvas>
+                            <p class="vc-empty d-none" id="copyChartEmpty">No copies registered.</p></div>
+                    </section>
+
+                    <section class="vc-card vc-span-2" id="popularCard">
+                        <header class="vc-card-head"><h2><i class="bi bi-trophy"></i> Popular titles</h2>
+                            <a class="vc-icon-link" id="exportPopular" href="#" aria-label="Export popular titles as CSV"><i class="bi bi-download"></i> CSV</a></header>
+                        <div class="table-responsive">
+                            <table class="table vc-table align-middle mb-0">
+                                <thead><tr>
+                                    <th scope="col" class="text-center">#</th><th scope="col">Title</th><th scope="col">Category</th>
+                                    <th scope="col" style="width:28%">Loans</th><th scope="col" class="text-end">Available</th>
+                                </tr></thead>
+                                <tbody id="popularBody"></tbody>
+                            </table>
+                        </div>
+                    </section>
+                    <section class="vc-card" id="overdueCard">
+                        <header class="vc-card-head"><h2><i class="bi bi-exclamation-triangle"></i> Overdue loans</h2>
+                            <a class="vc-icon-link" id="exportOverdue" href="#" aria-label="Export overdue loans as CSV"><i class="bi bi-download"></i> CSV</a></header>
+                        <div class="vc-bar" id="overdueBar">Currently overdue</div>
+                        <ul class="vc-list vc-list-stack" id="overdueList"></ul>
+                    </section>
+
+                    <section class="vc-card" id="reservationCard">
+                        <header class="vc-card-head"><h2><i class="bi bi-bookmark-check"></i> Reservation queue</h2>
+                            <a class="vc-icon-link" id="exportReservations" href="#" aria-label="Export reservation report as CSV"><i class="bi bi-download"></i> CSV</a></header>
+                        <div class="vc-bar">Pending (oldest first)</div>
+                        <ul class="vc-list" id="pendingQueue"></ul>
+                        <div class="vc-bar">Fulfilment rate</div>
+                        <ul class="vc-list"><li><span>Fulfilled / all in period</span><strong id="resRate">–</strong></li></ul>
+                    </section>
+                    <section class="vc-card">
+                        <header class="vc-card-head"><h2><i class="bi bi-pie-chart"></i> Reservations by status</h2></header>
+                        <div class="vc-chart-wrap vc-chart-sm"><canvas id="resChart" role="img" aria-label="Reservations by status"></canvas>
+                            <p class="vc-empty d-none" id="resChartEmpty">No reservations in this period.</p></div>
+                    </section>
+                    <section class="vc-card">
+                        <header class="vc-card-head"><h2><i class="bi bi-alarm"></i> Due in the next 3 days</h2></header>
+                        <div class="vc-bar" id="dueSoonBar">Active loans due soon</div>
+                        <ul class="vc-list vc-list-stack" id="dueSoonList"></ul>
+                    </section>
+                </div>
+            </div>
+
+            <!-- ============================ ADMIN ============================ -->
+            <div id="sec-ADMIN" data-role-section="ADMIN" class="d-none" th:if="${showAdmin}">
+                <h2 class="vc-section-title"><i class="bi bi-shield-lock"></i> Administration
+                    <small>Accounts and audit activity</small></h2>
+
+                <section class="vc-card vc-kpis vc-kpis-5" aria-label="Administration summary">
+                    <div class="vc-kpi vc-kpi-static active"><span class="vc-kpi-label">Staff accounts</span>
+                        <span class="vc-kpi-value" id="aKpiStaff">–</span><span class="vc-kpi-sub" id="aKpiStaffSub">&nbsp;</span></div>
+                    <div class="vc-kpi vc-kpi-static"><span class="vc-kpi-label">Member accounts</span>
+                        <span class="vc-kpi-value" id="aKpiMembers">–</span><span class="vc-kpi-sub">registered</span></div>
+                    <div class="vc-kpi vc-kpi-static"><span class="vc-kpi-label">Not active</span>
+                        <span class="vc-kpi-value" id="aKpiInactive">–</span><span class="vc-kpi-sub">suspended or inactive</span></div>
+                    <div class="vc-kpi vc-kpi-static"><span class="vc-kpi-label">Audit events</span>
+                        <span class="vc-kpi-value" id="aKpiEvents">–</span><span class="vc-kpi-sub">in selected range</span></div>
+                    <div class="vc-kpi vc-kpi-static"><span class="vc-kpi-label">Top action</span>
+                        <span class="vc-kpi-value vc-kpi-text" id="aKpiTop">–</span><span class="vc-kpi-sub" id="aKpiTopSub">&nbsp;</span></div>
+                </section>
+
+                <div class="vc-grid">
+                    <section class="vc-card vc-span-2">
+                        <header class="vc-card-head"><h2><i class="bi bi-activity"></i> Audit events per day</h2></header>
+                        <div class="vc-chart-wrap"><canvas id="aDayChart" role="img" aria-label="Audit events per day"></canvas>
+                            <p class="vc-empty d-none" id="aDayChartEmpty">No audit events in this range.</p></div>
+                        <p class="vc-note" id="aSampleNote"></p>
+                    </section>
+                    <section class="vc-card">
+                        <header class="vc-card-head"><h2><i class="bi bi-people"></i> Staff by role</h2></header>
+                        <div class="vc-chart-wrap"><canvas id="aRoleChart" role="img" aria-label="Staff accounts by role"></canvas>
+                            <p class="vc-empty d-none" id="aRoleChartEmpty">No staff accounts.</p></div>
+                    </section>
+
+                    <section class="vc-card vc-span-2">
+                        <header class="vc-card-head"><h2><i class="bi bi-bar-chart"></i> Audit events by action</h2></header>
+                        <div class="vc-chart-wrap"><canvas id="aActionChart" role="img" aria-label="Audit events by action"></canvas>
+                            <p class="vc-empty d-none" id="aActionChartEmpty">No audit events in this range.</p></div>
+                    </section>
+                    <section class="vc-card">
+                        <header class="vc-card-head"><h2><i class="bi bi-person-check"></i> Accounts by status</h2></header>
+                        <div class="vc-chart-wrap"><canvas id="aStatusChart" role="img" aria-label="Accounts by status"></canvas>
+                            <p class="vc-empty d-none" id="aStatusChartEmpty">No accounts.</p></div>
+                    </section>
+
+                    <section class="vc-card vc-span-3">
+                        <header class="vc-card-head"><h2><i class="bi bi-clipboard-data"></i> Recent audit entries</h2></header>
+                        <div class="table-responsive">
+                            <table class="table vc-table align-middle mb-0">
+                                <thead><tr><th scope="col">When</th><th scope="col">Account</th><th scope="col">Action</th>
+                                    <th scope="col">Record</th><th scope="col">Details</th></tr></thead>
+                                <tbody id="aAuditBody"></tbody>
+                            </table>
+                        </div>
+                    </section>
+                </div>
+            </div>
+
+        </div>
+    </main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script th:src="@{/js/api.js}"></script>
+<script th:src="@{/js/dash-common.js}"></script>
+<script th:src="@{/js/dash-member.js}"></script>
+<script th:src="@{/js/dash-librarian.js}"></script>
+<script th:src="@{/js/dash-admin.js}"></script>
+<script th:src="@{/js/dashboard.js}"></script>
+</body>
+</html>

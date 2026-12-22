@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Reservations')}"></head>
+<body>
+
+<header th:replace="~{fragments/layout :: topbar}"></header>
+
+<div class="vc-shell">
+    <nav th:replace="~{fragments/layout :: sidebar('reservations')}"></nav>
+
+    <main class="vc-main" id="main">
+        <div class="vc-page-header">
+            <div>
+                <nav aria-label="breadcrumb" class="vc-breadcrumb">Library <span>&gt;</span> <i class="bi bi-bookmark-check"></i> Reservations</nav>
+                <h1 class="vc-page-title" th:text="${showStaff} ? 'Reservations' : 'My reservations'">Reservations</h1>
+            </div>
+            <div class="vc-page-actions" th:if="${showStaff}">
+                <button type="button" class="btn btn-dark vc-btn" id="btnNew"><i class="bi bi-plus-lg"></i> New reservation</button>
+            </div>
+            <div class="vc-page-actions" th:if="${showMember}">
+                <a class="btn btn-dark vc-btn" th:href="@{/catalog}"><i class="bi bi-search"></i> Find a book to reserve</a>
+            </div>
+        </div>
+
+        <section class="vc-card">
+            <form class="vc-filters" id="filterForm" novalidate>
+                <div>
+                    <span class="form-label d-block">Status</span>
+                    <div class="btn-group vc-segmented" role="group" aria-label="Reservation status" id="statusGroup">
+                        <button type="button" class="btn active" data-status="PENDING">Pending</button>
+                        <button type="button" class="btn" data-status="FULFILLED">Fulfilled</button>
+                        <button type="button" class="btn" data-status="CANCELLED">Cancelled</button>
+                        <button type="button" class="btn" data-status="">All</button>
+                    </div>
+                </div>
+                <div class="grow" th:if="${showStaff}">
+                    <label class="form-label" for="fBookSearch">Book</label>
+                    <div class="vc-pick">
+                        <input class="form-control" id="fBookSearch" autocomplete="off" placeholder="Filter by title, ISBN or book ID">
+                        <div class="vc-pick-list d-none" id="fBookList"></div>
+                    </div>
+                    <div id="fBookChosen" class="d-none"></div>
+                </div>
+                <div class="grow" th:if="${showStaff}">
+                    <label class="form-label" for="fMemberSearch">Member</label>
+                    <div class="vc-pick">
+                        <input class="form-control" id="fMemberSearch" autocomplete="off" placeholder="Filter by name, email or member ID">
+                        <div class="vc-pick-list d-none" id="fMemberList"></div>
+                    </div>
+                    <div id="fMemberChosen" class="d-none"></div>
+                </div>
+            </form>
+
+            <div class="table-responsive">
+                <table class="table vc-table align-middle mb-0">
+                    <thead>
+                    <tr>
+                        <th scope="col" class="text-center">Queue</th><th scope="col">Book</th>
+                        <th scope="col" th:if="${showStaff}">Member</th>
+                        <th scope="col">Reserved</th><th scope="col">Status</th><th scope="col"><span class="visually-hidden">Actions</span></th>
+                    </tr>
+                    </thead>
+                    <tbody id="resBody"><tr><td colspan="6" class="vc-spinner-row">Loading…</td></tr></tbody>
+                </table>
+            </div>
+            <div class="vc-pager" id="resPager"></div>
+            <p class="vc-note" th:if="${showStaff}">Pending reservations are ordered by the time they were made. To fulfil one, check the returned copy out to that member in Circulation.</p>
+            <p class="vc-note" th:if="${showMember}">You can reserve a title when no copy is available. A returned copy is offered to the earliest reservation first.</p>
+        </section>
+    </main>
+</div>
+
+<div class="modal fade" id="newModal" tabindex="-1" aria-labelledby="newModalTitle" aria-hidden="true" th:if="${showStaff}">
+    <div class="modal-dialog">
+        <form class="modal-content" id="newForm" novalidate>
+            <div class="modal-header"><h2 class="modal-title fs-5" id="newModalTitle">New reservation</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+            <div class="modal-body">
+                <div class="alert alert-danger form-alert d-none" role="alert"></div>
+                <div class="mb-3">
+                    <label class="form-label" for="nMemberSearch">Member *</label>
+                    <div class="vc-pick">
+                        <input class="form-control" id="nMemberSearch" autocomplete="off" placeholder="Name or email, or type a member ID">
+                        <div class="vc-pick-list d-none" id="nMemberList"></div>
+                    </div>
+                    <div id="nMemberChosen" class="d-none"></div>
+                </div>
+                <div class="mb-1">
+                    <label class="form-label" for="nBookSearch">Book *</label>
+                    <div class="vc-pick">
+                        <input class="form-control" id="nBookSearch" autocomplete="off" placeholder="Title or ISBN, or type a book ID">
+                        <div class="vc-pick-list d-none" id="nBookList"></div>
+                    </div>
+                    <div id="nBookChosen" class="d-none"></div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-dark" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-dark" id="newSave" disabled>Reserve</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<script th:src="@{/js/reservations.js}"></script>
+</body>
+</html>
