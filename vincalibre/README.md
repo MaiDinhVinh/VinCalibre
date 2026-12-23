@@ -4,21 +4,46 @@ Spring Boot 4 / Java 21 REST backend for the VinCalibre library system (COMP3030
 explicit parameterised SQL, MySQL stored procedures, views and triggers, Spring Security (session + BCrypt).
 No frontend code is included.
 
-## Setup
+## Run in 5 minutes
 
-1. MySQL 8.0.16+ running locally. Load the database (in this order):
-   ```
-   mysql -u root -p < src/main/resources/db/schema.sql      # DROPS and recreates `vincalibre`
-   mysql -u root -p < src/main/resources/db/seed.sql
-   mysql -u root -p < src/main/resources/db/objects.sql     # views, sp_checkout_book, sp_return_book, audit triggers
-   mysql -u root -p < src/main/resources/db/privileges.sql  # optional: least-privilege accounts (edit passwords first)
-   ```
-   `objects.sql` must be loaded after `seed.sql` (the seed already contains its own audit rows).
-2. Configure credentials via environment variables (nothing is hardcoded):
-   `DB_URL` (default `jdbc:mysql://localhost:3306/vincalibre?...`), `DB_USERNAME` (default `root`), `DB_PASSWORD`.
-   Alternatively create a git-ignored `src/main/resources/application-local.properties`.
-3. Run: `./mvnw spring-boot:run` (needs JDK 21+). Demo login: `admin@vincalibre.test`, `librarian1@vincalibre.test`,
-   `member@vincalibre.test`, password `VinCalibre@2026`.
+You need JDK 21 and MySQL 8.0.16 or newer, with MySQL running on your computer.
+
+1. Clone the repository and open the `vincalibre` folder in IntelliJ. Wait for the Maven import to finish.
+2. In `src/main/resources`, copy `application-local.properties.example` to `application-local.properties` and fill in
+   `MYSQL_ROOT_PASSWORD` with your own MySQL root password. Git ignores the copy.
+3. Run `VincalibreApplication` with the green arrow, or run `./mvnw spring-boot:run`.
+4. Open http://localhost:8080 and sign in as `admin@vincalibre.test`, `librarian1@vincalibre.test` or
+   `member@vincalibre.test`. The password is `VinCalibre@2026`.
+
+You do not run any SQL yourself. If something is wrong, the console shows "APPLICATION FAILED TO START" with an action.
+
+### What happens to the database at startup
+
+`DatabaseSetup` signs in as root, runs the scripts in `src/main/resources/db`, and signs out. The app itself then
+connects with three restricted accounts:
+
+| MySQL account | Used for | Limits |
+|---|---|---|
+| `vincalibre_app` | Login, catalog, members, loans, reservations | Cannot change an account's role, read the audit log, or delete loans |
+| `vincalibre_report` | Reports and the dashboard summary | Read-only; cannot see password hashes or phone numbers |
+| `vincalibre_admin` | Staff accounts and the audit log | Only the `vincalibre` database |
+
+`DatabaseAccountsConfig` defines the three connections. The passwords come from `application-local.properties`.
+
+| Order | Script | When it runs |
+|---|---|---|
+| 1 | `schema.sql` | Only if the database is missing or every table is empty |
+| 2 | `seed.sql` | Right after `schema.sql` |
+| 3 | `upgrade_phone.sql` | Only if an older database lacks the phone column |
+| 4 | `objects.sql` | Every start; replaces views, procedures and triggers, never rows |
+| 5 | `privileges.sql` | Every start, after `objects.sql`; then sets the account passwords from your local file |
+
+* **Your data is safe:** once any table has a row, `schema.sql` and `seed.sql` never run.
+* **To start again with fresh demo data:** run `DROP DATABASE vincalibre;` in MySQL, then restart the app.
+* **To run the scripts by hand:** set `DB_AUTO_SETUP=false` and run them in the order above. `objects.sql` and
+  `upgrade_phone.sql` need the database name: `mysql -u root -p vincalibre < src/main/resources/db/objects.sql`.
+* The scripts in `db/perf` never run automatically. See [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
+* Other settings, all optional: `DB_URL`, `MYSQL_ROOT_USERNAME`, `DB_USERNAME`, `DB_ADMIN_USERNAME`, `DB_REPORT_USERNAME`.
 
 ## Tests
 
@@ -45,6 +70,9 @@ plus `model`, `dto` (records with Bean Validation), `security`, `exception` (`@R
 | ≤1 open loan per copy, ≤1 pending reservation per (book, member), renewal ≤ 1 | table constraints (generated-column unique indexes, CHECK) |
 | Checkout rules (5 loans, suspended, overdue, copy status, reservation FIFO, 14-day due date) | `sp_checkout_book` (row locks with `SELECT … FOR UPDATE`, one transaction) |
 | Return + next-in-queue lookup | `sp_return_book` |
+| Active member, member role, 5-loan limit, copy in service, active book, also for direct inserts | validation triggers `trg_loan_before_insert`, `trg_reservation_before_insert` |
+| Member phone number | encrypted with `AES_ENCRYPT` (aes-256-cbc, random IV); key supplied by the app |
+| Access control | roles, column-level grants and accounts in `privileges.sql`; one connection pool per account |
 | Audit rows for loans, reservations, copy status | triggers in `objects.sql` (never duplicated from Java) |
 | Availability and overdue queries | views `v_catalog_availability`, `v_overdue_loans` |
 | Popular titles ranking | `DENSE_RANK() OVER (...)`; borrowing totals use `GROUP BY` |
@@ -54,9 +82,9 @@ plus `model`, `dto` (records with Bean Validation), `security`, `exception` (`@R
 statement/procedure and clears it in `finally`, so triggers record the authenticated account and nothing leaks to the
 next pooled use.
 
-**Schema notes / limitations:** `user_account` has no phone/address column, so "contact details" are name + email.
+**Schema notes / limitations:** contact details are name, email and an optional encrypted phone; there is no address column.
 Copy status has no ON_LOAN value; availability is derived from open loans (`availabilityStatus` in responses).
-`objects.sql`, `privileges.sql` and `application-test.properties` are additions; `schema.sql`/`seed.sql` are unchanged.
+`objects.sql`, `privileges.sql` and `application-test.properties` are additions; `seed.sql` is unchanged and contains no phone numbers.
 
 ## API (JSON; errors: `{timestamp,status,error,message,path,fieldErrors?}`; 400 validation, 401 not signed in, 403 forbidden, 404 missing, 409 conflict/business rule)
 
@@ -92,5 +120,5 @@ never from request data.
 
 ## Non-functional notes
 Performance indexes already exist in `schema.sql`; compare plans with `EXPLAIN` on the queries in `BookRepository` and
-`ReportRepository`. The README's encryption-function demo and the 10,000-copy performance dataset are not part of this
-backend code. Backup/restore is `mysqldump vincalibre > backup.sql` / `mysql vincalibre < backup.sql`.
+`ReportRepository`. Before/after plans and timings on 10,000 copies and 51,500 loans are in
+[docs/PERFORMANCE.md](docs/PERFORMANCE.md). Backup/restore is `mysqldump vincalibre > backup.sql` / `mysql vincalibre < backup.sql`.
