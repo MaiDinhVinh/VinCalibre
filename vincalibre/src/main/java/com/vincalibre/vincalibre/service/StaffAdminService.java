@@ -1,5 +1,6 @@
 package com.vincalibre.vincalibre.service;
 
+import com.vincalibre.vincalibre.config.DatabaseAccountsConfig;
 import com.vincalibre.vincalibre.dto.auth.UserProfileResponse;
 import com.vincalibre.vincalibre.dto.common.PageResponse;
 import com.vincalibre.vincalibre.dto.member.AccountStatusUpdateRequest;
@@ -16,10 +17,12 @@ import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+/** Runs as the MySQL account {@code vincalibre_admin}, the only one that may change roles. */
 @Service
 public class StaffAdminService {
 
@@ -27,9 +30,9 @@ public class StaffAdminService {
     private final PasswordEncoder passwordEncoder;
     private final AuditService auditService;
 
-    public StaffAdminService(UserAccountRepository userAccountRepository,
+    public StaffAdminService(@Qualifier(DatabaseAccountsConfig.ADMIN) UserAccountRepository userAccountRepository,
                              PasswordEncoder passwordEncoder,
-                             AuditService auditService) {
+                             @Qualifier(DatabaseAccountsConfig.ADMIN) AuditService auditService) {
         this.userAccountRepository = userAccountRepository;
         this.passwordEncoder = passwordEncoder;
         this.auditService = auditService;
@@ -46,7 +49,7 @@ public class StaffAdminService {
         return PageResponse.of(items, safePage, safeSize, total);
     }
 
-    @Transactional
+    @Transactional(DatabaseAccountsConfig.ADMIN_TRANSACTIONS)
     public UserProfileResponse createStaff(StaffCreateRequest request, Integer actorId) {
         if (request.role() == Role.MEMBER) {
             throw new BusinessRuleException("Use the member registration endpoint to create MEMBER accounts.");
@@ -70,7 +73,7 @@ public class StaffAdminService {
         return UserProfileResponse.from(saved);
     }
 
-    @Transactional
+    @Transactional(DatabaseAccountsConfig.ADMIN_TRANSACTIONS)
     public UserProfileResponse updateStaff(Integer accountId, StaffUpdateRequest request, Integer actorId) {
         UserAccount existing = userAccountRepository.findById(accountId)
                 .orElseThrow(() -> new ResourceNotFoundException("User account not found: " + accountId));
@@ -94,7 +97,7 @@ public class StaffAdminService {
         return UserProfileResponse.from(existing);
     }
 
-    @Transactional
+    @Transactional(DatabaseAccountsConfig.ADMIN_TRANSACTIONS)
     public UserProfileResponse updateStatus(Integer accountId, AccountStatusUpdateRequest request, Integer actorId) {
         UserAccount existing = userAccountRepository.findById(accountId)
                 .orElseThrow(() -> new ResourceNotFoundException("User account not found: " + accountId));
