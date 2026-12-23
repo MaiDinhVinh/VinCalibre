@@ -1,0 +1,17 @@
+# Copy this file to application-local.properties (same folder) and fill in the first line.
+# application-local.properties is ignored by Git, so your passwords stay on your computer.
+
+# Your own MySQL root password. Used only at startup, to create the database and accounts.
+MYSQL_ROOT_PASSWORD=
+
+# Passwords for the three restricted MySQL accounts the app uses. You choose them; the app creates the
+# accounts with these passwords. The sample values are fine on your own computer.
+# vincalibre_app: login, catalog, members, loans and reservations
+DB_PASSWORD=local-app-password
+# vincalibre_admin: staff accounts and the audit log
+DB_ADMIN_PASSWORD=local-admin-password
+# vincalibre_report: reports, read-only
+DB_REPORT_PASSWORD=local-report-password
+
+# Key that encrypts members' phone numbers. Keep the same value, or saved numbers become unreadable.
+PHONE_ENCRYPTION_KEY=local-phone-key-change-me
