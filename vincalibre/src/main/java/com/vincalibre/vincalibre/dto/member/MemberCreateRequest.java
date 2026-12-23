@@ -2,6 +2,7 @@ package com.vincalibre.vincalibre.dto.member;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 public record MemberCreateRequest(
@@ -16,6 +17,9 @@ public record MemberCreateRequest(
 
         @NotBlank(message = "Password is required")
         @Size(min = 8, max = 72, message = "Password must be between 8 and 72 characters")
-        String password
+        String password,
+
+        @Pattern(regexp = "^$|^\\+?[0-9][0-9 .()-]{6,18}[0-9]$", message = "Enter a valid phone number, or leave it empty")
+        String phone
 ) {
 }
