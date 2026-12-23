@@ -1,5 +1,6 @@
 package com.vincalibre.vincalibre.controller;
 
+import com.vincalibre.vincalibre.config.DatabaseAccountsConfig;
 import com.vincalibre.vincalibre.dto.audit.AuditLogResponse;
 import com.vincalibre.vincalibre.dto.auth.UserProfileResponse;
 import com.vincalibre.vincalibre.dto.common.PageResponse;
@@ -13,6 +14,7 @@ import com.vincalibre.vincalibre.service.AuditService;
 import com.vincalibre.vincalibre.service.StaffAdminService;
 import jakarta.validation.Valid;
 import java.time.LocalDate;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -25,7 +27,8 @@ public class AdminController {
     private final StaffAdminService staffAdminService;
     private final AuditService auditService;
 
-    public AdminController(StaffAdminService staffAdminService, AuditService auditService) {
+    public AdminController(StaffAdminService staffAdminService,
+                           @Qualifier(DatabaseAccountsConfig.ADMIN) AuditService auditService) {
         this.staffAdminService = staffAdminService;
         this.auditService = auditService;
     }
