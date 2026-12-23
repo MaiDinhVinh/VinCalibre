@@ -38,6 +38,7 @@ CREATE TABLE user_account (
   full_name       VARCHAR(150)  NOT NULL,
   email           VARCHAR(255)  NOT NULL,
   password_hash   CHAR(60)      NOT NULL,              -- BCrypt ($2a$/$2b$/$2y$, 60 chars)
+  phone_encrypted VARBINARY(64) NULL,                  -- 16-byte random IV + AES_ENCRYPT (aes-256-cbc); key lives in the app
   role            ENUM('ADMIN','LIBRARIAN','MEMBER') NOT NULL DEFAULT 'MEMBER',
   account_status  ENUM('ACTIVE','SUSPENDED','INACTIVE') NOT NULL DEFAULT 'ACTIVE',
   membership_date DATE          NOT NULL DEFAULT (CURRENT_DATE),
@@ -138,7 +139,7 @@ CREATE TABLE loan (
   due_date      DATE     NOT NULL,
   return_date   DATETIME NULL,
   renewal_count TINYINT  NOT NULL DEFAULT 0,
-  -- Not in the ERD: helper column that is copy_id while the loan is open and
+  -- Generated helper column that is copy_id while the loan is open and
   -- NULL once returned. Its UNIQUE index guarantees <=1 open loan per copy,
   -- even under concurrent checkouts.
   open_copy_id  INT GENERATED ALWAYS AS (IF(return_date IS NULL, copy_id, NULL)) STORED,
@@ -170,7 +171,7 @@ CREATE TABLE reservation (
   created_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   status         ENUM('PENDING','FULFILLED','CANCELLED') NOT NULL DEFAULT 'PENDING',
   fulfilled_at   DATETIME NULL,
-  -- Not in the ERD: 'book_id:member_id' while PENDING, NULL otherwise.
+  -- Generated helper column: 'book_id:member_id' while PENDING, NULL otherwise.
   -- UNIQUE index => <=1 PENDING reservation per (book, member).
   pending_key    VARCHAR(23) GENERATED ALWAYS AS
                    (IF(status = 'PENDING', CONCAT(book_id, ':', member_id), NULL)) STORED,
