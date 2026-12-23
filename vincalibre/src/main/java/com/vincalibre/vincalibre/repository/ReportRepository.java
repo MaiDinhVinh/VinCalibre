@@ -1,5 +1,6 @@
 package com.vincalibre.vincalibre.repository;
 
+import com.vincalibre.vincalibre.config.DatabaseAccountsConfig;
 import com.vincalibre.vincalibre.dto.loan.LoanResponse;
 import com.vincalibre.vincalibre.dto.report.BorrowingStatResponse;
 import com.vincalibre.vincalibre.dto.report.DashboardSummaryResponse;
@@ -10,16 +11,18 @@ import java.sql.Timestamp;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
 
+/** Runs as the read-only MySQL account {@code vincalibre_report}. */
 @Repository
 public class ReportRepository {
 
     private final NamedParameterJdbcTemplate jdbc;
 
-    public ReportRepository(NamedParameterJdbcTemplate jdbc) {
+    public ReportRepository(@Qualifier(DatabaseAccountsConfig.REPORT) NamedParameterJdbcTemplate jdbc) {
         this.jdbc = jdbc;
     }
 
