@@ -30,7 +30,7 @@
     const memberPicker = VCA.picker({ input: $('mSearch'), list: $('mList'), chosen: $('mChosen'), search: memberSearch, byId: memberById,
         render: memberRender, onPick: (m) => { showMemberWarnings(m); updateButton(); } });
     const copyPicker = VCA.picker({ input: $('cSearch'), list: $('cList'), chosen: $('cChosen'), search: copySearch, byId: copyById,
-        render: copyRender, onPick: () => { updateButton(); } });
+        render: copyRender, onPick: () => { updateButton(); }, emptyText: 'No available copy matches. Copies on loan are not listed.' });
     const filterMember = VCA.picker({ input: $('fMemberSearch'), list: $('fMemberList'), chosen: $('fMemberChosen'), search: memberSearch, byId: memberById,
         render: memberRender, onPick: () => { state.page = 0; loadLoans(); } });
 
@@ -54,7 +54,7 @@
         try {
             const loan = await VCA.busy($('checkoutBtn'), VC.post('/api/loans/checkout', { copyId: c.copyId, memberId: m.accountId }));
             VCA.toast('Checked out “' + loan.bookTitle + '” to ' + loan.memberName + '. Due ' + VCA.fmtDate(loan.dueDate) + '.');
-            memberPicker.clear(); copyPicker.clear();
+            memberPicker.clear(); copyPicker.clear(); endReservation();
             loadLoans();
         } catch (err) {
             if (err.status === 401) VCA.handle(err);
@@ -110,6 +110,7 @@
             }
             VCA.toast(msg);
             loadLoans();
+            if (reservedBookId && !copyPicker.get()) prefillReservedCopy();
         } catch (e) { VCA.handle(e); }
     }
 
@@ -125,8 +126,36 @@
     }));
     $('filterForm').addEventListener('submit', (e) => e.preventDefault());
 
+    /* ---------- fulfilling a reservation: opened from the Reservations page with ?memberId=&bookId= ---------- */
+    let reservedBookId = null;
+    function endReservation() { reservedBookId = null; $('reservationInfo').classList.add('d-none'); }
+
+    /* Selects a copy of the reserved book, or explains why there is none to hand over yet. */
+    async function prefillReservedCopy() {
+        const [book, copies] = await Promise.all([VC.get('/api/books/' + reservedBookId), VC.get('/api/books/' + reservedBookId + '/copies')]);
+        const free = copies.find((c) => c.availabilityStatus === 'AVAILABLE');
+        const info = $('reservationInfo');
+        if (free) {
+            copyPicker.set(free);
+            info.textContent = 'Reservation for “' + book.title + '”: copy ' + free.inventoryCode + ' is selected. Click Check out to finish.';
+        } else {
+            const onLoan = await Promise.all(copies.filter((c) => c.onLoan).map(async (c) => {
+                const loan = (await VC.get('/api/loans' + VC.query({ status: 'ACTIVE', copyId: c.copyId, size: 1 }))).content[0];
+                return c.inventoryCode + (loan ? ' (' + loan.memberName + ')' : '');
+            }));
+            info.textContent = 'Reservation for “' + book.title + '”: no copy is available yet, so it cannot be checked out. '
+                + (onLoan.length ? 'On loan: ' + onLoan.join(', ') + '. Record a return below and the copy will be selected here.' : 'It has no copies in service.');
+        }
+        info.className = 'alert ' + (free ? 'alert-info' : 'alert-warning');
+    }
+
     /* ---------- start (a member can be preselected with ?memberId=) ---------- */
     const preset = VCA.params().get('memberId');
+    const presetBook = VCA.params().get('bookId');
     if (preset && /^\d+$/.test(preset)) { try { memberPicker.set(await memberById(Number(preset))); } catch (e) { /* ignore */ } }
+    if (presetBook && /^\d+$/.test(presetBook)) {
+        reservedBookId = Number(presetBook);
+        try { await prefillReservedCopy(); } catch (e) { endReservation(); VCA.handle(e); }
+    }
     loadLoans();
 })();

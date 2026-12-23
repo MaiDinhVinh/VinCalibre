@@ -190,7 +190,7 @@
 
     /* ---------- typeahead picker (search by text, or type an exact ID) ---------- */
     /* opts: { input, list, chosen, search(text) -> Promise<items>, byId(id) -> Promise<item|null>,
-               render(item) -> {title, sub}, onPick(item|null) } */
+               render(item) -> {title, sub}, onPick(item|null), emptyText (optional) } */
     VCA.picker = function (opts) {
         let current = null;
         const closeList = () => { opts.list.replaceChildren(); opts.list.classList.add('d-none'); };
@@ -220,7 +220,7 @@
                 }
                 opts.list.replaceChildren();
                 if (!items.length) {
-                    opts.list.appendChild(VCA.el('div', { className: 'p-2 text-secondary small', text: 'No matches' }));
+                    opts.list.appendChild(VCA.el('div', { className: 'p-2 text-secondary small', text: opts.emptyText || 'No matches' }));
                 } else {
                     items.slice(0, 8).forEach((it) => {
                         const r = opts.render(it);

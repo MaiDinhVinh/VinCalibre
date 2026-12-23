@@ -33,7 +33,7 @@
         const body = $('memberBody');
         if (!res.content.length) { VCA.tableMessage(body, 6, 'No members match your search.'); VCA.pager($('memberPager'), null); return; }
         body.replaceChildren(...res.content.map((m) => {
-            const who = el('div', null, [el('div', { className: 'fw-semibold', text: m.fullName }), el('small', { className: 'text-secondary', text: m.email + ' · #' + m.accountId })]);
+            const who = el('div', null, [el('div', { className: 'fw-semibold', text: m.fullName }), el('small', { className: 'text-secondary', text: m.email + (m.phone ? ' · ' + m.phone : '') + ' · #' + m.accountId })]);
             return el('tr', null, [
                 td(who), td(VCA.fmtDate(m.membershipDate), 'text-nowrap'),
                 td(badge(m.accountStatus, VCA.statusKind(m.accountStatus))),
@@ -53,7 +53,7 @@
         VCA.clearErrors(f); f.reset();
         $('memberModalTitle').textContent = m ? 'Edit member' : 'Register member';
         $('passwordField').classList.toggle('d-none', !!m);
-        if (m) { $('mName').value = m.fullName; $('mEmail').value = m.email; }
+        if (m) { $('mName').value = m.fullName; $('mEmail').value = m.email; $('mPhone').value = m.phone || ''; }
         VCA.modal('memberModal').show();
     }
     $('memberForm').addEventListener('submit', async (e) => {
@@ -61,6 +61,9 @@
         const f = $('memberForm');
         VCA.clearErrors(f);
         const base = { fullName: $('mName').value.trim(), email: $('mEmail').value.trim() };
+        const phone = $('mPhone').value.trim();
+        // Send the phone only when it changed, so a number we could not decrypt is never wiped by accident.
+        if (phone !== ((editing && editing.phone) || '')) base.phone = phone;
         try {
             if (editing) await VCA.busy($('memberSave'), VC.put('/api/members/' + editing.accountId, base));
             else await VCA.busy($('memberSave'), VC.post('/api/members', Object.assign(base, { password: $('mPassword').value })));

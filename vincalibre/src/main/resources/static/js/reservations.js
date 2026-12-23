@@ -46,7 +46,7 @@
             const pos = r.status === 'PENDING' && r.queuePosition ? '#' + r.queuePosition : '—';
             const actions = el('td', { className: 'vc-actions' });
             if (r.status === 'PENDING') {
-                if (staff) actions.append(el('a', { className: 'btn btn-dark', attrs: { href: '/circulation?memberId=' + r.memberId } }, [el('i', { className: 'bi bi-box-arrow-right' }), document.createTextNode(' Check out')]), ' ');
+                if (staff) actions.append(el('a', { className: 'btn btn-dark', attrs: { href: '/circulation?memberId=' + r.memberId + '&bookId=' + r.bookId } }, [el('i', { className: 'bi bi-box-arrow-right' }), document.createTextNode(' Check out')]), ' ');
                 actions.appendChild(btn('Cancel', 'btn-outline-danger', () => cancel(r), 'x-circle'));
             }
             const cells = [td(pos, 'text-center fw-semibold'), td(r.bookTitle, 'fw-semibold')];
