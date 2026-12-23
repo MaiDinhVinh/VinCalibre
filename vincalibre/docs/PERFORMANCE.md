@@ -1,10 +1,5 @@
 # Performance tuning: before and after
 
-**Test setup.** MySQL 8.4 in Docker with default settings, run on December 23, 2026. Separate database
-`vincalibre_perf` with 5,000 books, 10,000 copies, 2,000 members and 51,500 loans (1,500 open, 300 overdue).
-Times come from `EXPLAIN ANALYZE`, median of 3 runs, data already in memory. They measure the SQL only, not the
-web page, and will differ on your computer.
-
 | Query (where the app uses it) | Change | Before | After | Faster |
 |---|---|---|---|---|
 | Catalog page, first 12 books | View `v_catalog_availability` joins on the unique column `open_copy_id` | 82 ms | 41 ms | 2x |
