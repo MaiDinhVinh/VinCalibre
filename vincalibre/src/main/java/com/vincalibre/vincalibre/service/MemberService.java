@@ -12,6 +12,7 @@ import com.vincalibre.vincalibre.model.UserAccount;
 import com.vincalibre.vincalibre.model.enums.AccountStatus;
 import com.vincalibre.vincalibre.model.enums.Role;
 import com.vincalibre.vincalibre.repository.LoanRepository;
+import com.vincalibre.vincalibre.repository.MemberPhoneRepository;
 import com.vincalibre.vincalibre.repository.UserAccountRepository;
 import com.vincalibre.vincalibre.security.CustomUserDetails;
 import com.vincalibre.vincalibre.security.SecurityUtils;
@@ -30,15 +31,18 @@ public class MemberService {
     private final LoanRepository loanRepository;
     private final PasswordEncoder passwordEncoder;
     private final AuditService auditService;
+    private final MemberPhoneRepository memberPhoneRepository;
 
     public MemberService(UserAccountRepository userAccountRepository,
                          LoanRepository loanRepository,
                          PasswordEncoder passwordEncoder,
-                         AuditService auditService) {
+                         AuditService auditService,
+                         MemberPhoneRepository memberPhoneRepository) {
         this.userAccountRepository = userAccountRepository;
         this.loanRepository = loanRepository;
         this.passwordEncoder = passwordEncoder;
         this.auditService = auditService;
+        this.memberPhoneRepository = memberPhoneRepository;
     }
 
     public PageResponse<MemberResponse> search(AccountStatus status, String query, int page, int size) {
@@ -76,6 +80,9 @@ public class MemberService {
                 LocalDate.now()
         );
         UserAccount saved = userAccountRepository.insert(account);
+        if (request.phone() != null && !request.phone().isBlank()) {
+            memberPhoneRepository.save(saved.getAccountId(), request.phone().trim());
+        }
         auditService.recordAdminAction(actorId, "REGISTER_MEMBER", "user_account", saved.getAccountId(),
                 Map.of("email", saved.getEmail()));
         return toResponse(saved);
@@ -90,6 +97,13 @@ public class MemberService {
         }
         String fullName = request.fullName().trim();
         userAccountRepository.updateProfile(memberId, fullName, email);
+        if (request.phone() != null) {
+            if (request.phone().isBlank()) {
+                memberPhoneRepository.clear(memberId);
+            } else {
+                memberPhoneRepository.save(memberId, request.phone().trim());
+            }
+        }
         existing.setFullName(fullName);
         existing.setEmail(email);
         return toResponse(existing);
@@ -132,6 +146,6 @@ public class MemberService {
     private MemberResponse toResponse(UserAccount account) {
         int active = loanRepository.countActiveByMember(account.getAccountId());
         int overdue = loanRepository.countOverdueByMember(account.getAccountId());
-        return MemberResponse.from(account, active, overdue);
+        return MemberResponse.from(account, memberPhoneRepository.find(account.getAccountId()).orElse(null), active, overdue);
     }
 }
