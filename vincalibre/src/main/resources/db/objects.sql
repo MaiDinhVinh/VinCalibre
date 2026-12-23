@@ -1,5 +1,5 @@
 -- =============================================================================
--- VinCalibre - Database Views, Stored Procedures, and Audit Triggers
+-- VinCalibre - Database Views, Stored Procedures, Validation and Audit Triggers
 -- Target: MySQL 8.0.16+ / InnoDB
 --
 -- Load AFTER schema.sql (and seed.sql, so seed inserts do not duplicate audit_log):
@@ -30,7 +30,9 @@ SELECT
 FROM book b
 JOIN category c ON c.category_id = b.category_id
 LEFT JOIN book_copy bc ON bc.book_id = b.book_id
-LEFT JOIN loan ol ON ol.copy_id = bc.copy_id AND ol.return_date IS NULL
+-- open_copy_id is copy_id while a loan is open and NULL once returned, and it is UNIQUE, so this
+-- reads at most one row per copy instead of the copy's whole loan history (see docs/PERFORMANCE.md).
+LEFT JOIN loan ol ON ol.open_copy_id = bc.copy_id
 GROUP BY b.book_id, b.isbn, b.title, b.publication_year, b.category_id, c.name, b.is_active;
 
 DROP VIEW IF EXISTS v_overdue_loans;
@@ -296,7 +298,77 @@ BEGIN
 END$$
 
 -- -----------------------------------------------------------------------------
--- 3. AUDIT TRIGGERS
+-- 3. VALIDATION TRIGGERS
+--    Second line of defence: these rules hold even for an INSERT that bypasses the
+--    procedures and the Java services. Closed (historical) rows are not checked.
+--    Error codes are the same ones the procedures use.
+-- -----------------------------------------------------------------------------
+
+DROP TRIGGER IF EXISTS trg_loan_before_insert$$
+CREATE TRIGGER trg_loan_before_insert
+BEFORE INSERT ON loan
+FOR EACH ROW
+BEGIN
+    DECLARE v_role        VARCHAR(20);
+    DECLARE v_status      VARCHAR(20);
+    DECLARE v_copy_status VARCHAR(20);
+    DECLARE v_open_loans  INT DEFAULT 0;
+
+    IF NEW.return_date IS NULL THEN
+        SELECT role, account_status INTO v_role, v_status
+          FROM user_account WHERE account_id = NEW.member_id;
+
+        -- Unknown ids leave these variables NULL and are rejected by the foreign keys.
+        IF v_role <> 'MEMBER' THEN
+            SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'ACCOUNT_NOT_A_MEMBER';
+        END IF;
+        IF v_status <> 'ACTIVE' THEN
+            SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'MEMBER_NOT_ACTIVE';
+        END IF;
+
+        SELECT COUNT(*) INTO v_open_loans
+          FROM loan WHERE member_id = NEW.member_id AND return_date IS NULL;
+        IF v_open_loans >= 5 THEN
+            SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'MAX_ACTIVE_LOANS_REACHED';
+        END IF;
+
+        SELECT copy_status INTO v_copy_status
+          FROM book_copy WHERE copy_id = NEW.copy_id;
+        IF v_copy_status <> 'IN_SERVICE' THEN
+            SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'COPY_NOT_IN_SERVICE';
+        END IF;
+    END IF;
+END$$
+
+DROP TRIGGER IF EXISTS trg_reservation_before_insert$$
+CREATE TRIGGER trg_reservation_before_insert
+BEFORE INSERT ON reservation
+FOR EACH ROW
+BEGIN
+    DECLARE v_role        VARCHAR(20);
+    DECLARE v_status      VARCHAR(20);
+    DECLARE v_book_active BOOLEAN;
+
+    IF NEW.status = 'PENDING' THEN
+        SELECT role, account_status INTO v_role, v_status
+          FROM user_account WHERE account_id = NEW.member_id;
+        IF v_role <> 'MEMBER' THEN
+            SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'ACCOUNT_NOT_A_MEMBER';
+        END IF;
+        IF v_status <> 'ACTIVE' THEN
+            SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'MEMBER_NOT_ACTIVE';
+        END IF;
+
+        SELECT is_active INTO v_book_active
+          FROM book WHERE book_id = NEW.book_id;
+        IF NOT v_book_active THEN
+            SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'BOOK_INACTIVE';
+        END IF;
+    END IF;
+END$$
+
+-- -----------------------------------------------------------------------------
+-- 4. AUDIT TRIGGERS
 --    Uses session variable @app_user_id set by the application on the active
 --    JDBC connection so actions remain attributable under connection pooling.
 -- -----------------------------------------------------------------------------
