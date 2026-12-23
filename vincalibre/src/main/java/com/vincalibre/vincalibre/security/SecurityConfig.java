@@ -2,6 +2,7 @@ package com.vincalibre.vincalibre.security;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
@@ -12,6 +13,7 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextRepository;
 
@@ -44,9 +46,15 @@ public class SecurityConfig {
         return config.getAuthenticationManager();
     }
 
+    /**
+     * REST API chain. Every dashboard section loads its data from these endpoints, so the role
+     * rules below are what actually protects the Member, Librarian and Admin sections.
+     */
     @Bean
+    @Order(1)
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
+                .securityMatcher("/api/**")
                 .csrf(csrf -> csrf.ignoringRequestMatchers("/api/**"))
                 .sessionManagement(session -> session
                         .sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED)
@@ -102,6 +110,31 @@ public class SecurityConfig {
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().permitAll()
                 )
+                .httpBasic(basic -> basic.disable())
+                .formLogin(form -> form.disable());
+
+        return http.build();
+    }
+
+    /**
+     * Web page chain (everything that is not /api/**). Pages require a signed-in session and send
+     * anonymous visitors to /login instead of returning JSON. Which dashboard sections a page
+     * contains is decided on the server from the account role (see PageController).
+     */
+    @Bean
+    @Order(2)
+    public SecurityFilterChain pageSecurityFilterChain(HttpSecurity http) throws Exception {
+        http
+                .securityContext(ctx -> ctx.securityContextRepository(securityContextRepository()))
+                .exceptionHandling(ex -> ex.authenticationEntryPoint(new LoginUrlAuthenticationEntryPoint("/login")))
+                .authorizeHttpRequests(auth -> auth
+                        .requestMatchers("/login", "/error", "/favicon.ico", "/css/**", "/js/**").permitAll()
+                        // management pages: staff only
+                        .requestMatchers("/copies", "/circulation", "/members").hasAnyRole("LIBRARIAN", "ADMIN")
+                        // administration pages: administrators only
+                        .requestMatchers("/staff", "/audit-log").hasRole("ADMIN")
+                        // /dashboard, /catalog and /reservations: any signed-in role
+                        .anyRequest().authenticated())
                 .httpBasic(basic -> basic.disable())
                 .formLogin(form -> form.disable());
 

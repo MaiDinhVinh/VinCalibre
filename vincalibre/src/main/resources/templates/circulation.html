@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Circulation')}"></head>
+<body>
+
+<header th:replace="~{fragments/layout :: topbar}"></header>
+
+<div class="vc-shell">
+    <nav th:replace="~{fragments/layout :: sidebar('circulation')}"></nav>
+
+    <main class="vc-main" id="main">
+        <div class="vc-page-header">
+            <div>
+                <nav aria-label="breadcrumb" class="vc-breadcrumb">Library <span>&gt;</span> <i class="bi bi-arrow-left-right"></i> Circulation</nav>
+                <h1 class="vc-page-title">Circulation</h1>
+            </div>
+        </div>
+
+        <!-- Checkout -->
+        <section class="vc-card mb-4" aria-labelledby="checkoutTitle">
+            <header class="vc-card-head"><h2 id="checkoutTitle"><i class="bi bi-box-arrow-right"></i> Check out a copy</h2></header>
+            <form id="checkoutForm" novalidate>
+                <div class="alert alert-danger form-alert d-none" role="alert" id="checkoutAlert"></div>
+                <div class="row g-3 align-items-start">
+                    <div class="col-lg-5">
+                        <label class="form-label" for="mSearch">Member *</label>
+                        <div class="vc-pick">
+                            <input class="form-control" id="mSearch" autocomplete="off" placeholder="Name or email, or type a member ID">
+                            <div class="vc-pick-list d-none" id="mList"></div>
+                        </div>
+                        <div id="mChosen" class="d-none"></div>
+                        <div id="mWarn" class="mt-2"></div>
+                    </div>
+                    <div class="col-lg-5">
+                        <label class="form-label" for="cSearch">Copy *</label>
+                        <div class="vc-pick">
+                            <input class="form-control" id="cSearch" autocomplete="off" placeholder="Inventory code or book title, or type a copy ID">
+                            <div class="vc-pick-list d-none" id="cList"></div>
+                        </div>
+                        <div id="cChosen" class="d-none"></div>
+                    </div>
+                    <div class="col-lg-2 d-flex align-items-end" style="min-height: 4.2rem">
+                        <button type="submit" class="btn btn-dark w-100" id="checkoutBtn" disabled><i class="bi bi-check2-circle"></i> Check out</button>
+                    </div>
+                </div>
+                <p class="vc-note mb-0">Loans are due in 14 days. A member can hold up to 5 active loans and cannot borrow while suspended or with overdue loans.</p>
+            </form>
+        </section>
+
+        <!-- Loans -->
+        <section class="vc-card" aria-labelledby="loansTitle">
+            <header class="vc-card-head"><h2 id="loansTitle"><i class="bi bi-list-check"></i> Loans</h2></header>
+            <form class="vc-filters" id="filterForm" novalidate>
+                <div>
+                    <span class="form-label d-block">Show</span>
+                    <div class="btn-group vc-segmented" role="group" aria-label="Loan status" id="statusGroup">
+                        <button type="button" class="btn active" data-status="ACTIVE">Active</button>
+                        <button type="button" class="btn" data-status="OVERDUE">Overdue</button>
+                        <button type="button" class="btn" data-status="RETURNED">Returned</button>
+                        <button type="button" class="btn" data-status="">All</button>
+                    </div>
+                </div>
+                <div class="grow">
+                    <label class="form-label" for="fMemberSearch">Member</label>
+                    <div class="vc-pick">
+                        <input class="form-control" id="fMemberSearch" autocomplete="off" placeholder="Filter by member name, email or ID">
+                        <div class="vc-pick-list d-none" id="fMemberList"></div>
+                    </div>
+                    <div id="fMemberChosen" class="d-none"></div>
+                </div>
+            </form>
+            <div class="table-responsive">
+                <table class="table vc-table align-middle mb-0">
+                    <thead>
+                    <tr><th scope="col">Book</th><th scope="col">Member</th><th scope="col">Checked out</th><th scope="col">Due</th>
+                        <th scope="col">Status</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr>
+                    </thead>
+                    <tbody id="loanBody"><tr><td colspan="6" class="vc-spinner-row">Loading…</td></tr></tbody>
+                </table>
+            </div>
+            <div class="vc-pager" id="loanPager"></div>
+        </section>
+    </main>
+</div>
+
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<script th:src="@{/js/circulation.js}"></script>
+</body>
+</html>

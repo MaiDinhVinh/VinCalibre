@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Access denied')}"></head>
+<body class="vc-login-body">
+<main class="vc-login-card">
+    <div class="vc-brand vc-brand-dark mb-1">VINCALIBRE</div>
+    <h1 class="h5 fw-bold mt-3">Access denied</h1>
+    <p class="text-secondary">Your account role does not have access to this page.</p>
+    <a class="btn btn-dark w-100" th:href="@{/dashboard}">Back to the dashboard</a>
+</main>
+</body>
+</html>

@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${title} + ' · VinCalibre'">VinCalibre</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" th:href="@{/css/vincalibre.css}">
+</head>
+<body>
+
+<!-- Top bar -->
+<header th:fragment="topbar" class="vc-topbar">
+    <a class="vc-brand" th:href="@{/}">VINCALIBRE</a>
+    <span class="vc-version">Library</span>
+    <form class="vc-search" th:action="@{/catalog}" method="get" role="search">
+        <i class="bi bi-search"></i>
+        <input type="search" name="q" class="form-control" placeholder="Search the catalog" aria-label="Search the catalog">
+    </form>
+    <div class="vc-topbar-right">
+        <span class="vc-user" id="vcUserName" aria-live="polite"></span>
+        <span class="vc-role-badge d-none" id="vcUserRole"></span>
+        <button type="button" class="vc-icon-btn" id="vcLogout" title="Sign out" aria-label="Sign out">
+            <i class="bi bi-box-arrow-right"></i>
+        </button>
+    </div>
+</header>
+
+<!-- Sidebar: sidebar('catalog') marks the current page -->
+<nav th:fragment="sidebar(active)" class="vc-sidebar" aria-label="Main navigation">
+    <div class="vc-nav-label">Welcome</div>
+    <a class="vc-nav-item" th:classappend="${active == 'dashboard'} ? 'active'" th:href="@{/dashboard}"><i class="bi bi-graph-up-arrow"></i>Dashboard</a>
+
+    <div class="vc-nav-label">Library</div>
+    <a class="vc-nav-item" th:classappend="${active == 'catalog'} ? 'active'" th:href="@{/catalog}"><i class="bi bi-journal-bookmark"></i>Catalog</a>
+    <a class="vc-nav-item" th:if="${showStaff}" th:classappend="${active == 'copies'} ? 'active'" th:href="@{/copies}"><i class="bi bi-collection"></i>Copies</a>
+    <a class="vc-nav-item" th:if="${showStaff}" th:classappend="${active == 'circulation'} ? 'active'" th:href="@{/circulation}"><i class="bi bi-arrow-left-right"></i>Circulation</a>
+    <a class="vc-nav-item" th:classappend="${active == 'reservations'} ? 'active'" th:href="@{/reservations}"><i class="bi bi-bookmark-check"></i>Reservations</a>
+    <a class="vc-nav-item" th:if="${showStaff}" th:classappend="${active == 'members'} ? 'active'" th:href="@{/members}"><i class="bi bi-people"></i>Members</a>
+
+    <div class="vc-nav-label" th:if="${showAdmin}">Administration</div>
+    <a class="vc-nav-item" th:if="${showAdmin}" th:classappend="${active == 'staff'} ? 'active'" th:href="@{/staff}"><i class="bi bi-person-gear"></i>Staff accounts</a>
+    <a class="vc-nav-item" th:if="${showAdmin}" th:classappend="${active == 'audit'} ? 'active'" th:href="@{/audit-log}"><i class="bi bi-clipboard-data"></i>Audit log</a>
+</nav>
+
+<!-- Scripts shared by every page (the page script is added after this) -->
+<th:block th:fragment="scripts">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script th:src="@{/js/api.js}"></script>
+    <script th:src="@{/js/common.js}"></script>
+</th:block>
+
+</body>
+</html>

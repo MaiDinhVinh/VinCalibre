@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Audit log')}"></head>
+<body>
+
+<header th:replace="~{fragments/layout :: topbar}"></header>
+
+<div class="vc-shell">
+    <nav th:replace="~{fragments/layout :: sidebar('audit')}"></nav>
+
+    <main class="vc-main" id="main">
+        <div class="vc-page-header">
+            <div>
+                <nav aria-label="breadcrumb" class="vc-breadcrumb">Administration <span>&gt;</span> <i class="bi bi-journal-text"></i> Audit log</nav>
+                <h1 class="vc-page-title">Audit log</h1>
+            </div>
+        </div>
+
+        <section class="vc-card">
+            <form class="vc-filters" id="filterForm" novalidate>
+                <div class="grow">
+                    <label class="form-label" for="fActorSearch">Acting account</label>
+                    <div class="vc-pick">
+                        <input class="form-control" id="fActorSearch" autocomplete="off" placeholder="Name, email or account ID">
+                        <div class="vc-pick-list d-none" id="fActorList"></div>
+                    </div>
+                    <div id="fActorChosen" class="d-none"></div>
+                </div>
+                <div>
+                    <label class="form-label" for="fAction">Action</label>
+                    <input class="form-control" id="fAction" list="actionList" placeholder="Any" maxlength="30">
+                    <datalist id="actionList">
+                        <option value="CHECKOUT"></option><option value="RETURN"></option><option value="RENEW"></option>
+                        <option value="RESERVE"></option><option value="FULFILL"></option><option value="CANCEL"></option>
+                        <option value="STATUS_CHANGE"></option>
+                    </datalist>
+                </div>
+                <div>
+                    <label class="form-label" for="fEntity">Record type</label>
+                    <input class="form-control" id="fEntity" list="entityList" placeholder="Any" maxlength="30">
+                    <datalist id="entityList">
+                        <option value="loan"></option><option value="reservation"></option><option value="book_copy"></option><option value="user_account"></option>
+                    </datalist>
+                </div>
+                <div>
+                    <label class="form-label" for="fRecord">Record ID</label>
+                    <input class="form-control" id="fRecord" type="number" min="1" placeholder="Any" style="width:7rem">
+                </div>
+                <div>
+                    <label class="form-label" for="fFrom">From</label>
+                    <input class="form-control" id="fFrom" type="date">
+                </div>
+                <div>
+                    <label class="form-label" for="fTo">To</label>
+                    <input class="form-control" id="fTo" type="date">
+                </div>
+                <div class="align-self-end">
+                    <button type="button" class="btn btn-outline-dark" id="fReset">Reset</button>
+                </div>
+            </form>
+            <div class="alert alert-danger d-none" id="filterError" role="alert"></div>
+
+            <div class="table-responsive">
+                <table class="table vc-table align-middle mb-0">
+                    <thead>
+                    <tr><th scope="col">When</th><th scope="col">Acting account</th><th scope="col">Action</th><th scope="col">Record</th><th scope="col">Details</th></tr>
+                    </thead>
+                    <tbody id="auditBody"><tr><td colspan="5" class="vc-spinner-row">Loading…</td></tr></tbody>
+                </table>
+            </div>
+            <div class="vc-pager" id="auditPager"></div>
+        </section>
+    </main>
+</div>
+
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<script th:src="@{/js/audit.js}"></script>
+</body>
+</html>

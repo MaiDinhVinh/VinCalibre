@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Sign in')}"></head>
+<body class="vc-login-body">
+<main class="vc-login-card">
+    <div class="vc-brand vc-brand-dark mb-1">VINCALIBRE</div>
+    <p class="text-secondary mb-4">Library management system</p>
+
+    <div id="loginError" class="alert alert-danger d-none" role="alert"></div>
+
+    <form id="loginForm" novalidate>
+        <div class="mb-3">
+            <label for="email" class="form-label fw-semibold">Email</label>
+            <input type="email" class="form-control" id="email" autocomplete="username" required>
+        </div>
+        <div class="mb-3">
+            <label for="password" class="form-label fw-semibold">Password</label>
+            <input type="password" class="form-control" id="password" autocomplete="current-password" required>
+        </div>
+        <button type="submit" class="btn btn-dark w-100" id="loginBtn">Sign in</button>
+    </form>
+</main>
+
+<script th:src="@{/js/api.js}"></script>
+<script th:src="@{/js/login.js}"></script>
+</body>
+</html>
